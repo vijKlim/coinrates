@@ -1,0 +1,75 @@
+services:
+  coinrates:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    container_name: coinrates
+    working_dir: /var/www/app
+    volumes:
+      - ./app:/var/www/app
+    environment:
+      PHP_MEMORY_LIMIT: 512M
+      DATABASE_HOST: coinrates-db
+      DATABASE_USER: ${DB_USER}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      DATABASE_NAME: ${DB_NAME}
+      XDEBUG_CONFIG: client_port=${XDEBUG_PORT} client_host=${DEBUG_CLIENT_HOST}
+      PHP_IDE_CONFIG: serverName=${XDEBUG_SERVER_NAME}
+      HOST: desire-digest.localhost
+    networks:
+      - coinrates
+
+  coinrates-nginx:
+    image: nginx:1.27-alpine
+    container_name: coinrates-nginx
+    volumes:
+      - ./app/public:/var/www/app/public:ro
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - coinrates
+    labels:
+      traefik.enable: true
+      traefik.http.routers.desire-digest.rule: Host(`coinrates.localhost`)
+    networks:
+      - coinrates
+
+  coinrates-db:
+    image: mysql:8.0
+    container_name: coinrates-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  coinrates-traefik:
+    image: traefik:v2.9
+    container_name: coinrates-traefik
+    command:
+      - --log.level=INFO
+      - --accessLog=false
+      - --api.insecure=true
+      - --api.dashboard=true
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --entryPoints.http.address=:80
+      - --entryPoints.https.address=:443
+      - --entryPoints.http.proxyProtocol.insecure
+      - --entryPoints.http.forwardedHeaders.insecure
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - coinrates
+
+networks:
+  coinrates:
+    name: coinrates
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SUBNET_RANGE}
+
+volumes:
+  mysql-data:
