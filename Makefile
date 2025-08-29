@@ -14,7 +14,7 @@ init:
 	$(CONSOLE) doctrine:database:drop --force
 	$(CONSOLE) doctrine:database:create --if-not-exists || true
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
-	#$(CONSOLE) messenger:setup-transports
+	$(CONSOLE) messenger:setup-transports
 	$(CONSOLE) doctrine:fixtures:load --no-interaction
 
 reset:
@@ -25,5 +25,6 @@ scheduler-run:
 
 debug-scheduler:
 	$(CONSOLE) debug:scheduler
+
 fetch-now:
 	$(CONSOLE) app:rates:fetch binance

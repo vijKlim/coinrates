@@ -29,6 +29,13 @@ services:
         arguments:
             $logger: '@monolog.logger.requests'
 
+    App\EventListener\KernelListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.request, method: onKernelRequest }
+            - { name: kernel.event_listener, event: kernel.response, method: onKernelResponse }
+            - { name: kernel.event_listener, event: kernel.exception, method: onKernelException }
+            - { name: kernel.event_listener, event: kernel.terminate, method: onKernelTerminate }
+
     App\Provider\ProviderRateAllocator:
         public: true
 
