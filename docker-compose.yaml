@@ -9,13 +9,10 @@ services:
       - ./app:/var/www/app
     environment:
       PHP_MEMORY_LIMIT: 512M
-      DATABASE_HOST: coinrates-db
-      DATABASE_USER: ${DB_USER}
-      DATABASE_PASSWORD: ${DB_PASSWORD}
-      DATABASE_NAME: ${DB_NAME}
+      DATABASE_URL: mysql://${DB_USER}:${DB_PASSWORD}@coinrates-db:3306/${DB_NAME}
       XDEBUG_CONFIG: client_port=${XDEBUG_PORT} client_host=${DEBUG_CLIENT_HOST}
       PHP_IDE_CONFIG: serverName=${XDEBUG_SERVER_NAME}
-      HOST: desire-digest.localhost
+      HOST: coinrates.localhost
     networks:
       - coinrates
 
@@ -29,7 +26,7 @@ services:
       - coinrates
     labels:
       traefik.enable: true
-      traefik.http.routers.desire-digest.rule: Host(`coinrates.localhost`)
+      traefik.http.routers.coinrates.rule: Host(`coinrates.localhost`)
     networks:
       - coinrates
 
@@ -40,6 +37,10 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     volumes:
       - mysql-data:/var/lib/mysql
+    ports:
+      - "8075:3306"
+    networks:
+      - coinrates
 
   coinrates-traefik:
     image: traefik:v2.9

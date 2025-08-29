@@ -15,6 +15,30 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Entity'
+            - '../src/Kernel.php'
+            - '../src/Tests/'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+    GuzzleHttp\ClientInterface:
+        class: GuzzleHttp\Client
+
+    App\Service\GuzzleRequestSender: ~
+
+    App\Logger\RequestLogger:
+        arguments:
+            $logger: '@monolog.logger.requests'
+
+    App\Provider\ProviderRateAllocator:
+        public: true
+
+    App\Provider\BinanceProvider:
+        tags: ['app.provider_rate']
+
+    App\Service\RateExecutor:
+        arguments:
+            $logger: '@monolog.logger.rates'
+
+    App\Command\FetchRatesCommand:
+        arguments:
+            $ratesLogger: '@monolog.logger.rates'

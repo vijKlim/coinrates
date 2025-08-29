@@ -1,3 +1,6 @@
+PHP := docker compose exec coinrates php
+CONSOLE := $(PHP) bin/console
+
 up:
 	docker compose up -d --build
 down:
@@ -6,12 +9,21 @@ down:
 logs:
 	docker compose logs -f
 
-init-symfony:
-	mkdir -p app
-	docker compose run --rm composer create-project symfony/skeleton ./
-	docker compose run --rm composer require symfony/http-client symfony/orm-pack symfony/maker-bundle symfony/monolog-bundle doctrine/doctrine-migrations-bundle
-	mkdir -p app/var && chmod -R 777 app/var
+init:
+	@echo "init project..."
+	$(CONSOLE) doctrine:database:drop --force
+	$(CONSOLE) doctrine:database:create --if-not-exists || true
+	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
+	#$(CONSOLE) messenger:setup-transports
+	$(CONSOLE) doctrine:fixtures:load --no-interaction
 
-reset-database:
-	- docker exec -it coinrates php bin/console doctrine:database:drop --force
-	docker exec -it coinrates php bin/console doctrine:database:create
+reset:
+	$(MAKE) init
+
+scheduler-run:
+	$(CONSOLE) messenger:consume scheduler_default -vv
+
+debug-scheduler:
+	$(CONSOLE) debug:scheduler
+fetch-now:
+	$(CONSOLE) app:rates:fetch binance
